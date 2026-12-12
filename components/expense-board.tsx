@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Check, Circle, CircleCheck, Pencil, Plus, Trash2, X } from "lucide-react"
-import type { Bucket, Category, Expense } from "@/lib/types"
+import type { Category, Expense } from "@/lib/types"
 import { formatBRL, formatDateShort } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,6 +13,7 @@ interface Props {
   categories: Category[]
   target: number
   targetLabel: string
+  totalIncome: number
   defaultMonth?: string
   onAddExpense: (categoryId: string, expense: Omit<Expense, "id">) => void
   onUpdateExpense: (categoryId: string, expenseId: string, patch: Partial<Omit<Expense, "id">>) => void
@@ -31,6 +32,7 @@ export function ExpenseBoard({
   categories,
   target,
   targetLabel,
+  totalIncome,
   defaultMonth,
   onAddExpense,
   onUpdateExpense,
@@ -50,6 +52,13 @@ export function ExpenseBoard({
     .sort((a, b) => (a.expense.date || "").localeCompare(b.expense.date || ""))
   const paidTotal = rows.filter(({ expense }) => expense.paid).reduce((sum, { expense }) => sum + expense.amount, 0)
   const total = rows.reduce((sum, { expense }) => sum + expense.amount, 0)
+  const expected = (totalIncome * target) / 100
+  const difference = total - expected
+  const statusLabel = Math.abs(difference) < 0.01
+    ? "Igual ao esperado"
+    : difference < 0
+      ? "Abaixo do esperado"
+      : "Acima do esperado"
 
   function handleAdd() {
     const value = Number.parseFloat(amount.replace(",", "."))
@@ -73,11 +82,16 @@ export function ExpenseBoard({
           <p className="mt-1 text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "despesa" : "despesas"}</p>
         </div>
         <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Meta por grupo</span>
-            <span className="text-xs text-card-foreground">{targetLabel}</span>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Meta por grupo · {targetLabel}</span>
+            <span className="text-xs text-muted-foreground">Esperado: <strong className="font-mono text-card-foreground">{formatBRL(expected)}</strong></span>
           </div>
-          <span className="font-mono text-lg font-bold text-primary">{target}%</span>
+          <div className="flex flex-col items-end gap-1">
+            <span className="font-mono text-lg font-bold text-primary">{target}%</span>
+            <span role="status" className={`whitespace-nowrap text-[11px] font-semibold ${difference > 0.01 ? "text-destructive" : "text-primary"}`}>
+              {statusLabel}
+            </span>
+          </div>
         </div>
       </header>
 

@@ -184,6 +184,7 @@ export default function FinanceiroPage() {
                 categories={categories}
                 target={state.targets[target]}
                 targetLabel={targetLabel}
+                totalIncome={totalIncome}
                 defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
                 onAddExpense={addExpense}
                 onUpdateExpense={updateExpense}
