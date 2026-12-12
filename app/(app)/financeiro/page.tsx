@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Plus, Wallet, Landmark, CalendarDays } from "lucide-react"
 import { useFinance } from "@/lib/use-finance"
-import type { Category } from "@/lib/types"
+import type { Category, Expense } from "@/lib/types"
 import { RULES } from "@/lib/types"
 import { formatBRL, monthKey, monthLabel } from "@/lib/format"
 import { monthInYear } from "@/lib/year-context"
@@ -81,6 +81,12 @@ export default function FinanceiroPage() {
   function openEdit(category: Category) {
     setEditing(category)
     setDialogOpen(true)
+  }
+
+  function handleAddExpense(categoryId: string, expense: Omit<Expense, "id">) {
+    addExpense(categoryId, expense)
+    const addedMonth = monthKey(expense.date)
+    if (selectedMonth !== ALL_MONTHS && addedMonth.startsWith(`${year}-`)) setSelectedMonth(addedMonth)
   }
 
   function handleExport() {
@@ -186,7 +192,7 @@ export default function FinanceiroPage() {
                 targetLabel={targetLabel}
                 totalIncome={totalIncome}
                 defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
-                onAddExpense={addExpense}
+                onAddExpense={handleAddExpense}
                 onUpdateExpense={updateExpense}
                 onRemoveExpense={removeExpense}
                 onRemoveCategory={removeCategory}
