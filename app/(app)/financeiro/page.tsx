@@ -167,10 +167,10 @@ export default function FinanceiroPage() {
 
         <div className="flex flex-col gap-6">
           {([
-            { id: "essenciais", title: "Despesas Essenciais" },
-            { id: "financeiras", title: "Despesas Financeiras" },
-            { id: "outras", title: "Outras Despesas" },
-          ] as const).map(({ id, title }) => {
+            { id: "essenciais", title: "Despesas Essenciais", target: "necessidades", targetLabel: labels.necessidades },
+            { id: "financeiras", title: "Despesas Financeiras", target: "patrimonio", targetLabel: labels.patrimonio },
+            { id: "outras", title: "Outras Despesas", target: "qualidade", targetLabel: labels.qualidade },
+          ] as const).map(({ id, title, target, targetLabel }) => {
             const isFinancial = (name: string) => /dívid|financi|juros|emprést|crédito|investimento|reserva/i.test(name)
             const categories = filteredCategories.filter((category) => {
               if (id === "financeiras") return category.bucket === "patrimonio" || isFinancial(category.name)
@@ -182,8 +182,8 @@ export default function FinanceiroPage() {
                 key={id}
                 title={title}
                 categories={categories}
-                targets={state.targets}
-                labels={labels}
+                target={state.targets[target]}
+                targetLabel={targetLabel}
                 totalIncome={totalIncome}
                 defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
                 onAddExpense={addExpense}
