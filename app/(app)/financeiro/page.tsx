@@ -10,7 +10,7 @@ import { formatBRL, monthKey, monthLabel } from "@/lib/format"
 import { monthInYear } from "@/lib/year-context"
 import { buildExpensesCsv, downloadCsv } from "@/lib/export"
 import { Button } from "@/components/ui/button"
-import { CategoryCard } from "@/components/category-card"
+import { ExpenseBoard } from "@/components/expense-board"
 import { CategoryDialog } from "@/components/category-dialog"
 import { IncomePanel } from "@/components/income-panel"
 import { TargetsEditor } from "@/components/targets-editor"
@@ -167,10 +167,10 @@ export default function FinanceiroPage() {
 
         <div className="flex flex-col gap-6">
           {([
-            { id: "essenciais", title: "Despesas Essenciais" },
-            { id: "financeiras", title: "Despesas Financeiras" },
-            { id: "outras", title: "Outras Despesas" },
-          ] as const).map(({ id, title }) => {
+            { id: "essenciais", title: "Despesas Essenciais", target: "necessidades", targetLabel: labels.necessidades },
+            { id: "financeiras", title: "Despesas Financeiras", target: "patrimonio", targetLabel: labels.patrimonio },
+            { id: "outras", title: "Outras Despesas", target: "qualidade", targetLabel: labels.qualidade },
+          ] as const).map(({ id, title, target, targetLabel }) => {
             const isFinancial = (name: string) => /dívid|financi|juros|emprést|crédito|investimento|reserva/i.test(name)
             const categories = filteredCategories.filter((category) => {
               if (id === "financeiras") return category.bucket === "patrimonio" || isFinancial(category.name)
@@ -178,35 +178,19 @@ export default function FinanceiroPage() {
               return category.bucket === "qualidade"
             })
             return (
-              <section key={id} aria-labelledby={`expenses-${id}`}>
-                <h2
-                  id={`expenses-${id}`}
-                  className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  {title}
-                </h2>
-                {categories.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border bg-card px-4 py-6 text-center">
-                    <p className="text-sm text-muted-foreground">Nenhuma categoria nesta lista.</p>
-                  </div>
-                ) : (
-                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {categories.map((category) => (
-                      <CategoryCard
-                        key={category.id}
-                        category={category}
-                        defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
-                        onAddExpense={addExpense}
-                        onUpdateExpense={updateExpense}
-                        onRemoveExpense={removeExpense}
-                        onRemoveCategory={removeCategory}
-                        onEditCategory={openEdit}
-                        labels={labels}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
+              <ExpenseBoard
+                key={id}
+                title={title}
+                categories={categories}
+                target={state.targets[target]}
+                targetLabel={targetLabel}
+                defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
+                onAddExpense={addExpense}
+                onUpdateExpense={updateExpense}
+                onRemoveExpense={removeExpense}
+                onRemoveCategory={removeCategory}
+                onEditCategory={openEdit}
+              />
             )
           })}
           {state.categories.length === 0 && (
