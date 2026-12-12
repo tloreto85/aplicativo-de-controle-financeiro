@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Check, Circle, CircleCheck, Pencil, Plus, Trash2, X } from "lucide-react"
 import type { Bucket, Category, Expense } from "@/lib/types"
+import { ExpenseGroupSummary } from "@/components/expense-group-summary"
 import { formatBRL, formatDateShort } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 interface Props {
   title: string
   categories: Category[]
-  target: number
-  targetLabel: string
+  targets: Record<Bucket, number>
+  labels: Record<Bucket, string>
+  totalIncome: number
   defaultMonth?: string
   onAddExpense: (categoryId: string, expense: Omit<Expense, "id">) => void
   onUpdateExpense: (categoryId: string, expenseId: string, patch: Partial<Omit<Expense, "id">>) => void
@@ -29,8 +31,9 @@ interface BoardExpense {
 export function ExpenseBoard({
   title,
   categories,
-  target,
-  targetLabel,
+  targets,
+  labels,
+  totalIncome,
   defaultMonth,
   onAddExpense,
   onUpdateExpense,
@@ -72,14 +75,9 @@ export function ExpenseBoard({
           <h2 className="text-base font-semibold text-card-foreground">{title}</h2>
           <p className="mt-1 text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "despesa" : "despesas"}</p>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Meta por grupo</span>
-            <span className="text-xs text-card-foreground">{targetLabel}</span>
-          </div>
-          <span className="font-mono text-lg font-bold text-primary">{target}%</span>
-        </div>
       </header>
+
+      <ExpenseGroupSummary categories={categories} labels={labels} targets={targets} totalIncome={totalIncome} />
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] text-left text-sm">
