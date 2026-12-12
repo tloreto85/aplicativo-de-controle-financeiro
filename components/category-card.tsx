@@ -84,12 +84,13 @@ export function CategoryCard({
         </div>
       </header>
 
-      <div className="flex items-center gap-2 border-b border-border px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <span className="w-5" aria-hidden="true" />
-        <span className="flex-1">Descrição</span>
-        <span className="w-20 text-right">R$</span>
-        <span className="w-14 text-right">Data</span>
-        <span className="w-6" />
+      <div className="flex items-center gap-1 border-b border-border px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:gap-2 sm:px-4 sm:text-[11px]">
+        <span className="w-4 shrink-0 sm:w-5" aria-hidden="true" />
+        <span className="min-w-0 flex-1">Descrição</span>
+        <span className="w-16 shrink-0 truncate sm:w-20">Categoria</span>
+        <span className="w-[72px] shrink-0 text-right text-[9px] sm:w-20 sm:text-[11px]">Valor R$</span>
+        <span className="w-12 shrink-0 text-right sm:w-14">Data</span>
+        <span className="w-5 shrink-0 sm:w-6" />
       </div>
 
       <ul className="flex-1">
@@ -99,11 +100,12 @@ export function CategoryCard({
         {category.expenses.map((e) => (
           <li
             key={e.id}
-            className="group flex items-center gap-2 border-b border-border/60 px-4 py-1.5 text-sm last:border-b-0"
+            className="group flex items-center gap-1 border-b border-border/60 px-2 py-1.5 text-sm last:border-b-0 sm:gap-2 sm:px-4"
           >
             {editingId === e.id ? (
               <EditExpenseRow
                 expense={e}
+                categoryName={category.name}
                 onSave={(patch) => {
                   onUpdateExpense(category.id, e.id, patch)
                   setEditingId(null)
@@ -126,16 +128,19 @@ export function CategoryCard({
                     <Circle className="h-4 w-4 text-muted-foreground/60 transition-colors hover:text-primary" />
                   )}
                 </button>
-                <span className={`flex-1 truncate ${e.paid ? "text-muted-foreground line-through" : "text-card-foreground"}`}>
+                <span className={`min-w-0 flex-1 truncate ${e.paid ? "text-muted-foreground line-through" : "text-card-foreground"}`}>
                   {e.name}
                 </span>
+                <span className="w-14 shrink-0 truncate text-[10px] text-muted-foreground sm:w-20 sm:text-xs" title={category.name}>
+                  {category.name}
+                </span>
                 <span
-                  className={`w-20 text-right font-mono ${e.paid ? "text-muted-foreground" : "text-card-foreground"}`}
+                  className={`w-[72px] shrink-0 text-right font-mono text-xs sm:w-20 sm:text-sm ${e.paid ? "text-muted-foreground" : "text-card-foreground"}`}
                 >
                   {formatBRL(e.amount)}
                 </span>
-                <span className="w-14 text-right text-xs text-muted-foreground">{formatDateShort(e.date)}</span>
-                <div className="flex w-6 items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="w-12 shrink-0 text-right text-[10px] text-muted-foreground sm:w-14 sm:text-xs">{formatDateShort(e.date)}</span>
+                <div className="flex w-5 shrink-0 items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 sm:w-6">
                   <button
                     type="button"
                     onClick={() => setEditingId(e.id)}
@@ -210,10 +215,12 @@ export function CategoryCard({
 
 function EditExpenseRow({
   expense,
+  categoryName,
   onSave,
   onCancel,
 }: {
   expense: Expense
+  categoryName: string
   onSave: (patch: Partial<Omit<Expense, "id">>) => void
   onCancel: () => void
 }) {
@@ -229,7 +236,7 @@ function EditExpenseRow({
   }
 
   return (
-    <div className="flex w-full items-center gap-1.5">
+    <div className="flex w-full min-w-0 items-center gap-1 sm:gap-1.5">
       <button
         type="button"
         onClick={() => setPaid((p) => !p)}
@@ -244,15 +251,18 @@ function EditExpenseRow({
           <Circle className="h-4 w-4 text-muted-foreground/60" />
         )}
       </button>
-      <Input value={name} onChange={(e) => setName(e.target.value)} className="h-7 flex-1 text-sm" aria-label="Nome" />
+      <span className="w-12 shrink-0 truncate text-[10px] text-muted-foreground sm:w-20 sm:text-xs" title={categoryName}>
+        {categoryName}
+      </span>
+      <Input value={name} onChange={(e) => setName(e.target.value)} className="h-7 min-w-0 flex-1 text-sm" aria-label="Nome" />
       <Input
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
-        className="h-7 w-20 text-sm"
+        className="h-7 w-14 shrink-0 text-xs sm:w-20 sm:text-sm"
         inputMode="decimal"
         aria-label="Valor"
       />
-      <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-7 w-[120px] text-xs" aria-label="Data" />
+      <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-7 w-20 shrink-0 px-1 text-[10px] sm:w-[120px] sm:px-3 sm:text-xs" aria-label="Data" />
       <button type="button" onClick={save} className="rounded p-1 text-primary hover:bg-primary/10" aria-label="Salvar">
         <Check className="h-3.5 w-3.5" />
       </button>

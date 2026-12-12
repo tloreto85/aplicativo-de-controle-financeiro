@@ -165,36 +165,60 @@ export default function FinanceiroPage() {
           onExport={handleExport}
         />
 
-        <section>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Despesas por categoria
-          </h2>
-          {state.categories.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border bg-card py-12 text-center">
+        <div className="flex flex-col gap-6">
+          {([
+            { id: "essenciais", title: "Despesas Essenciais" },
+            { id: "financeiras", title: "Despesas Financeiras" },
+            { id: "outras", title: "Outras Despesas" },
+          ] as const).map(({ id, title }) => {
+            const isFinancial = (name: string) => /dívid|financi|juros|emprést|crédito|investimento|reserva/i.test(name)
+            const categories = filteredCategories.filter((category) => {
+              if (id === "financeiras") return category.bucket === "patrimonio" || isFinancial(category.name)
+              if (id === "essenciais") return category.bucket === "necessidades" && !isFinancial(category.name)
+              return category.bucket === "qualidade"
+            })
+            return (
+              <section key={id} aria-labelledby={`expenses-${id}`}>
+                <h2
+                  id={`expenses-${id}`}
+                  className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  {title}
+                </h2>
+                {categories.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border bg-card px-4 py-6 text-center">
+                    <p className="text-sm text-muted-foreground">Nenhuma categoria nesta lista.</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {categories.map((category) => (
+                      <CategoryCard
+                        key={category.id}
+                        category={category}
+                        defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
+                        onAddExpense={addExpense}
+                        onUpdateExpense={updateExpense}
+                        onRemoveExpense={removeExpense}
+                        onRemoveCategory={removeCategory}
+                        onEditCategory={openEdit}
+                        labels={labels}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )
+          })}
+          {state.categories.length === 0 && (
+            <div className="rounded-lg border border-dashed border-border bg-card py-8 text-center">
               <p className="text-sm text-muted-foreground">Nenhuma categoria ainda.</p>
               <Button variant="outline" className="mt-3" onClick={openNew}>
                 <Plus className="h-4 w-4" />
                 Criar primeira categoria
               </Button>
             </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredCategories.map((category) => (
-                <CategoryCard
-                  key={category.id}
-                  category={category}
-                  defaultMonth={selectedMonth === ALL_MONTHS ? undefined : selectedMonth}
-                  onAddExpense={addExpense}
-                  onUpdateExpense={updateExpense}
-                  onRemoveExpense={removeExpense}
-                  onRemoveCategory={removeCategory}
-                  onEditCategory={openEdit}
-                  labels={labels}
-                />
-              ))}
-            </div>
           )}
-        </section>
+        </div>
 
         <section className="grid gap-4 lg:grid-cols-2">
           <IncomePanel
