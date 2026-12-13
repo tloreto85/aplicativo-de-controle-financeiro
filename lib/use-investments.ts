@@ -34,6 +34,24 @@ export function useInvestments() {
     ))
   }, [setInvestments])
 
+  const updateContribution = useCallback((investmentId: string, contributionId: string, updates: Omit<Contribution, "id">) => {
+    setInvestments((current) => current.map((investment) =>
+      investment.id === investmentId
+        ? { ...investment, contributions: investment.contributions.map((contribution) =>
+            contribution.id === contributionId ? { ...updates, id: contribution.id } : contribution,
+          ) }
+        : investment,
+    ))
+  }, [setInvestments])
+
+  const deleteContribution = useCallback((investmentId: string, contributionId: string) => {
+    setInvestments((current) => current.map((investment) =>
+      investment.id === investmentId
+        ? { ...investment, contributions: investment.contributions.filter((contribution) => contribution.id !== contributionId) }
+        : investment,
+    ))
+  }, [setInvestments])
+
   const toggleActive = useCallback((investmentId: string) => {
     setInvestments((current) => current.map((investment) =>
       investment.id === investmentId ? { ...investment, active: !investment.active } : investment,
@@ -62,6 +80,8 @@ export function useInvestments() {
     contributedThisMonth,
     createInvestment,
     addContribution,
+    updateContribution,
+    deleteContribution,
     toggleActive,
     deleteInvestment,
   }
