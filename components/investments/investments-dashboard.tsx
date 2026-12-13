@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Activity, ArrowDownToLine, ArrowUpRight, CalendarDays, CircleDollarSign, Plus, Target, Wallet } from "lucide-react"
+import { Activity, ArrowDownToLine, ArrowUpRight, CalendarDays, CircleDollarSign, Pencil, Plus, Target, Trash2, Wallet } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { formatBRL, formatDateBR } from "@/lib/format"
 import { investmentTotal } from "@/lib/investment-types"
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
+import { AlertDialogConfirm } from "@/components/shopping/confirm-dialog"
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10)
@@ -97,23 +98,21 @@ function InvestmentDialog({ open, onOpenChange, onCreate }: {
   )
 }
 
-function ContributionDialog({ investment, onOpenChange, onSave }: {
+function ContributionDialog({ investment, contribution, onOpenChange, onSave }: {
   investment: Investment | null
+  contribution?: Investment["contributions"][number] | null
   onOpenChange: (open: boolean) => void
-  onSave: (id: string, contribution: { date: string; amount: number; note?: string }) => void
+  onSave: (id: string, contribution: { date: string; amount: number; note?: string }, contributionId?: string) => void
 }) {
-  const [date, setDate] = useState(todayIso())
-  const [amount, setAmount] = useState("")
-  const [note, setNote] = useState("")
+  const [date, setDate] = useState(contribution?.date ?? todayIso())
+  const [amount, setAmount] = useState(contribution ? String(contribution.amount) : "")
+  const [note, setNote] = useState(contribution?.note ?? "")
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const parsedAmount = Number(amount.replace(",", "."))
-    if (!investment || !date || parsedAmount <= 0) return
-    onSave(investment.id, { date, amount: parsedAmount, note: note.trim() || undefined })
-    setDate(todayIso())
-    setAmount("")
-    setNote("")
+    if (!investment || !date || !Number.isFinite(parsedAmount) || parsedAmount <= 0) return
+    onSave(investment.id, { date, amount: parsedAmount, note: note.trim() || undefined }, contribution?.id)
     onOpenChange(false)
   }
 
@@ -121,7 +120,7 @@ function ContributionDialog({ investment, onOpenChange, onSave }: {
     <Dialog open={!!investment} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Registrar aporte</DialogTitle>
+          <DialogTitle>{contribution ? "Editar aporte" : "Registrar aporte"}</DialogTitle>
           <DialogDescription>{investment ? `${investment.name} · ${investment.objective}` : "Registre um aporte neste investimento."}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">
@@ -139,7 +138,7 @@ function ContributionDialog({ investment, onOpenChange, onSave }: {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit">Salvar aporte</Button>
+            <Button type="submit">{contribution ? "Salvar alterações" : "Salvar aporte"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -147,9 +146,11 @@ function ContributionDialog({ investment, onOpenChange, onSave }: {
   )
 }
 
-function InvestmentCard({ investment, onAddContribution, onToggleActive }: {
+function InvestmentCard({ investment, onAddContribution, onEditContribution, onDeleteContribution, onToggleActive }: {
   investment: Investment
   onAddContribution: (investment: Investment) => void
+  onEditContribution: (investment: Investment, contribution: Investment["contributions"][number]) => void
+  onDeleteContribution: (investment: Investment, contribution: Investment["contributions"][number]) => void
   onToggleActive: (id: string) => void
 }) {
   const total = investmentTotal(investment)
@@ -193,13 +194,16 @@ function InvestmentCard({ investment, onAddContribution, onToggleActive }: {
         </div>
         {contributions.length ? (
           <ul className="flex flex-col divide-y divide-border">
-            {contributions.slice(0, 4).map((contribution) => (
+            {contributions.map((contribution) => (
               <li key={contribution.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div className="min-w-0"><p>{formatDateBR(contribution.date)}</p>{contribution.note && <p className="truncate text-xs text-muted-foreground">{contribution.note}</p>}</div>
-                <span className="shrink-0 font-medium tabular-nums">{formatBRL(contribution.amount)}</span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="font-medium tabular-nums">{formatBRL(contribution.amount)}</span>
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Editar aporte de ${formatBRL(contribution.amount)} em ${formatDateBR(contribution.date)}`} onClick={() => onEditContribution(investment, contribution)}><Pencil aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Apagar aporte de ${formatBRL(contribution.amount)} em ${formatDateBR(contribution.date)}`} onClick={() => onDeleteContribution(investment, contribution)}><Trash2 aria-hidden="true" /></Button>
+                </div>
               </li>
             ))}
-            {contributions.length > 4 && <li className="pt-2 text-xs text-muted-foreground">+ {contributions.length - 4} aportes anteriores</li>}
           </ul>
         ) : <p className="text-sm text-muted-foreground">Nenhum aporte registrado ainda.</p>}
       </CardContent>
@@ -211,6 +215,8 @@ export function InvestmentsDashboard() {
   const data = useInvestments()
   const [createOpen, setCreateOpen] = useState(false)
   const [contributionInvestment, setContributionInvestment] = useState<Investment | null>(null)
+  const [editingContribution, setEditingContribution] = useState<{ investment: Investment; contribution: Investment["contributions"][number] } | null>(null)
+  const [deletingContribution, setDeletingContribution] = useState<{ investment: Investment; contribution: Investment["contributions"][number] } | null>(null)
   const chartData = useMemo(() => {
     const totals = new Map<string, number>()
     data.investments.forEach((investment) => {
@@ -225,6 +231,11 @@ export function InvestmentsDashboard() {
     if (initialContributionAmount > 0) {
       data.addContribution(investmentId, { date: initialContributionDate, amount: initialContributionAmount })
     }
+  }
+
+  function saveContribution(id: string, contribution: { date: string; amount: number; note?: string }, contributionId?: string) {
+    if (contributionId) data.updateContribution(id, contributionId, contribution)
+    else data.addContribution(id, contribution)
   }
 
   if (!data.loaded) return <main className="mx-auto flex min-h-[60vh] max-w-6xl items-center justify-center px-4"><p className="text-sm text-muted-foreground">Carregando seus investimentos…</p></main>
@@ -291,7 +302,7 @@ export function InvestmentsDashboard() {
         {data.investments.length ? (
           <div className="grid gap-4 xl:grid-cols-2">
             {[...data.investments].sort((a, b) => Number(b.active) - Number(a.active)).map((investment) => (
-              <InvestmentCard key={investment.id} investment={investment} onAddContribution={setContributionInvestment} onToggleActive={data.toggleActive} />
+              <InvestmentCard key={investment.id} investment={investment} onAddContribution={setContributionInvestment} onEditContribution={(selectedInvestment, contribution) => setEditingContribution({ investment: selectedInvestment, contribution })} onDeleteContribution={(selectedInvestment, contribution) => setDeletingContribution({ investment: selectedInvestment, contribution })} onToggleActive={data.toggleActive} />
             ))}
           </div>
         ) : (
@@ -305,7 +316,12 @@ export function InvestmentsDashboard() {
       </section>
 
       <InvestmentDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={createInvestment} />
-      <ContributionDialog investment={contributionInvestment} onOpenChange={(open) => !open && setContributionInvestment(null)} onSave={data.addContribution} />
+      <ContributionDialog investment={contributionInvestment} onOpenChange={(open) => !open && setContributionInvestment(null)} onSave={saveContribution} />
+      <ContributionDialog key={editingContribution?.contribution.id ?? "new-contribution"} investment={editingContribution?.investment ?? null} contribution={editingContribution?.contribution} onOpenChange={(open) => !open && setEditingContribution(null)} onSave={saveContribution} />
+      <AlertDialogConfirm open={!!deletingContribution} onOpenChange={(open) => !open && setDeletingContribution(null)} title="Apagar aporte?" description={deletingContribution ? `O aporte de ${formatBRL(deletingContribution.contribution.amount)} em ${deletingContribution.investment.name} será removido do histórico. Essa ação não pode ser desfeita.` : "Este aporte será removido do histórico."} confirmLabel="Apagar aporte" onConfirm={() => {
+        if (deletingContribution) data.deleteContribution(deletingContribution.investment.id, deletingContribution.contribution.id)
+        setDeletingContribution(null)
+      }} />
     </main>
   )
 }
