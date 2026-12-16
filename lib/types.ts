@@ -21,6 +21,11 @@ export interface Category {
   expenses: Expense[]
 }
 
+export function getFinanceBoardBucket(category: Pick<Category, "bucket" | "name">): Bucket {
+  const isFinancial = /dívid|financi|juros|emprést|crédito|investimento|reserva/i.test(category.name)
+  return category.bucket === "patrimonio" || isFinancial ? "patrimonio" : category.bucket
+}
+
 export interface Income {
   id: string
   name: string

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowLeft, Plus, Wallet, Landmark, CalendarDays } from "lucide-react"
 import { useFinance } from "@/lib/use-finance"
 import type { Category, Expense } from "@/lib/types"
-import { RULES } from "@/lib/types"
+import { getFinanceBoardBucket, RULES } from "@/lib/types"
 import { formatBRL, monthKey, monthLabel } from "@/lib/format"
 import { monthInYear } from "@/lib/year-context"
 import { buildExpensesCsv, downloadCsv } from "@/lib/export"
@@ -173,19 +173,14 @@ export default function FinanceiroPage() {
 
         <div className="flex flex-col gap-6">
           {([
-            { id: "essenciais", title: "Despesas Essenciais", target: "necessidades", targetLabel: labels.necessidades },
-            { id: "financeiras", title: "Despesas Financeiras", target: "patrimonio", targetLabel: labels.patrimonio },
-            { id: "outras", title: "Outras Despesas", target: "qualidade", targetLabel: labels.qualidade },
-          ] as const).map(({ id, title, target, targetLabel }) => {
-            const isFinancial = (name: string) => /dívid|financi|juros|emprést|crédito|investimento|reserva/i.test(name)
-            const categories = filteredCategories.filter((category) => {
-              if (id === "financeiras") return category.bucket === "patrimonio" || isFinancial(category.name)
-              if (id === "essenciais") return category.bucket === "necessidades" && !isFinancial(category.name)
-              return category.bucket === "qualidade"
-            })
+            { title: "Despesas Essenciais", target: "necessidades", targetLabel: labels.necessidades },
+            { title: "Despesas Financeiras", target: "patrimonio", targetLabel: labels.patrimonio },
+            { title: "Outras Despesas", target: "qualidade", targetLabel: labels.qualidade },
+          ] as const).map(({ title, target, targetLabel }) => {
+            const categories = filteredCategories.filter((category) => getFinanceBoardBucket(category) === target)
             return (
               <ExpenseBoard
-                key={id}
+                key={target}
                 title={title}
                 categories={categories}
                 target={state.targets[target]}
