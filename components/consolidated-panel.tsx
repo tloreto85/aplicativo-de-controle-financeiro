@@ -1,7 +1,7 @@
 "use client"
 
 import type { Bucket, Category, Income } from "@/lib/types"
-import { BUCKET_COLORS, BUCKET_LABELS, BUCKETS } from "@/lib/types"
+import { BUCKET_COLORS, BUCKET_LABELS, BUCKETS, getFinanceBoardBucket } from "@/lib/types"
 import { formatBRL } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -25,7 +25,7 @@ export function ConsolidatedPanel({ categories, incomes, targets, labels = BUCKE
   const openByBucket = {} as Record<Bucket, number>
   const paidByBucket = {} as Record<Bucket, number>
   for (const b of BUCKETS) {
-    const cats = categories.filter((c) => c.bucket === b)
+    const cats = categories.filter((category) => getFinanceBoardBucket(category) === b)
     openByBucket[b] = cats.reduce(
       (sum, c) => sum + c.expenses.filter((e) => !e.paid).reduce((s, e) => s + e.amount, 0),
       0,
