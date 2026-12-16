@@ -15,6 +15,8 @@ interface Props {
   labels?: Record<Bucket, string>
 }
 
+const DISTRIBUTION_BUCKET_ORDER: readonly Bucket[] = ["necessidades", "patrimonio", "qualidade"]
+
 export function ConsolidatedPanel({ categories, incomes, targets, labels = BUCKET_LABELS }: Props) {
   const totalIncome = incomes.reduce((sum, i) => sum + i.amount, 0)
 
@@ -43,7 +45,7 @@ export function ConsolidatedPanel({ categories, incomes, targets, labels = BUCKE
     <Card className="border-primary/30">
       <CardHeader className="rounded-t-xl bg-primary py-3">
         <CardTitle className="text-center text-base font-bold uppercase tracking-wide text-primary-foreground">
-          Consolidado — Regra {BUCKETS.map((b) => `${targets[b]}%`).join(" · ")}
+          Consolidado — Regra {DISTRIBUTION_BUCKET_ORDER.map((bucket) => `${targets[bucket]}%`).join(" · ")}
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-6 pt-6 lg:grid-cols-[1.6fr_1fr]">
@@ -59,7 +61,7 @@ export function ConsolidatedPanel({ categories, incomes, targets, labels = BUCKE
             <span className="w-16 text-right">Status</span>
           </div>
 
-          {BUCKETS.map((b) => {
+          {DISTRIBUTION_BUCKET_ORDER.map((b) => {
             const meta = (targets[b] / 100) * totalIncome
             const open = openByBucket[b]
             const paid = paidByBucket[b]
